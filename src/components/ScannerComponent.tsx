@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Camera, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Product } from '@/store/cartStore';
+import { toast } from 'sonner';
 
 const MOCK_PRODUCTS: Product[] = [
   { id: 'milk-001', name: 'Amul Toned Milk 500ml', price: 40 },
@@ -10,7 +11,16 @@ const MOCK_PRODUCTS: Product[] = [
   { id: 'rice-001', name: 'Basmati Rice 1kg', price: 120 },
   { id: 'soap-001', name: 'Dove Soap Bar', price: 65 },
   { id: 'juice-001', name: 'Tropicana Orange Juice', price: 90 },
+  { id: 'biscuit-001', name: 'Parle-G Biscuits', price: 20 },
+  { id: 'chips-001', name: 'Lays Classic Chips', price: 30 },
+  { id: 'water-001', name: 'Bisleri Water 1L', price: 20 },
+  { id: 'tea-001', name: 'Tata Tea Gold 250g', price: 110 },
 ];
+
+interface ScannedEntry {
+  product: Product;
+  addedAt: number;
+}
 
 interface Props {
   onProductScanned: (product: Product) => void;
@@ -18,18 +28,22 @@ interface Props {
 
 const ScannerComponent = ({ onProductScanned }: Props) => {
   const [scanning, setScanning] = useState(false);
-  const [scannedProduct, setScannedProduct] = useState<Product | null>(null);
+  const [scannedHistory, setScannedHistory] = useState<ScannedEntry[]>([]);
 
   const simulateScan = () => {
     setScanning(true);
-    setScannedProduct(null);
 
     setTimeout(() => {
       const randomProduct =
         MOCK_PRODUCTS[Math.floor(Math.random() * MOCK_PRODUCTS.length)];
-      setScannedProduct(randomProduct);
+      onProductScanned(randomProduct);
+      setScannedHistory((prev) => [
+        { product: randomProduct, addedAt: Date.now() },
+        ...prev,
+      ]);
+      toast.success(`${randomProduct.name} added to cart!`);
       setScanning(false);
-    }, 1500);
+    }, 1200);
   };
 
   return (
@@ -59,27 +73,28 @@ const ScannerComponent = ({ onProductScanned }: Props) => {
         {scanning ? 'Scanning...' : 'Tap to Scan'}
       </Button>
 
-      {/* Scanned product result */}
-      {scannedProduct && (
-        <div className="bg-card rounded-xl border p-4 space-y-3 animate-in fade-in slide-in-from-bottom-2">
-          <div className="flex items-center gap-3">
-            <div className="h-14 w-14 rounded-lg bg-secondary flex items-center justify-center text-2xl">
-              🏷️
-            </div>
-            <div>
-              <h3 className="font-semibold text-foreground">{scannedProduct.name}</h3>
-              <p className="text-primary font-bold text-lg">₹{scannedProduct.price}</p>
-            </div>
+      {/* Scan history */}
+      {scannedHistory.length > 0 && (
+        <div className="space-y-2">
+          <h3 className="text-sm font-semibold text-foreground">
+            Scanned Items ({scannedHistory.length})
+          </h3>
+          <div className="space-y-2 max-h-48 overflow-y-auto">
+            {scannedHistory.map((entry, i) => (
+              <div
+                key={`${entry.product.id}-${entry.addedAt}`}
+                className={`flex items-center justify-between bg-card rounded-lg border p-3 text-sm ${
+                  i === 0 ? 'ring-2 ring-primary/20 animate-in fade-in slide-in-from-bottom-2' : ''
+                }`}
+              >
+                <div className="flex items-center gap-2">
+                  <span className="text-lg">🏷️</span>
+                  <span className="font-medium text-foreground">{entry.product.name}</span>
+                </div>
+                <span className="font-bold text-primary">₹{entry.product.price}</span>
+              </div>
+            ))}
           </div>
-          <Button
-            onClick={() => {
-              onProductScanned(scannedProduct);
-              setScannedProduct(null);
-            }}
-            className="w-full"
-          >
-            Add to Cart
-          </Button>
         </div>
       )}
     </div>

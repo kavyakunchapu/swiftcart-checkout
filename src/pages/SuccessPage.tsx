@@ -1,34 +1,116 @@
-import { useCartStore } from '@/store/cartStore';
+import { useCartStore, OrderRecord } from '@/store/cartStore';
 import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
-import { CheckCircle2 } from 'lucide-react';
+import { CheckCircle2, Download } from 'lucide-react';
+
+const generateReceiptText = (order: OrderRecord): string => {
+  const lines: string[] = [];
+  lines.push('========================================');
+  lines.push('         SMARTSHOP - RECEIPT');
+  lines.push('========================================');
+  lines.push('');
+  lines.push(`Order ID: ${order.orderId}`);
+  lines.push(`Date: ${order.date}`);
+  lines.push('');
+  lines.push('----------------------------------------');
+  lines.push('Item                   Qty     Amount');
+  lines.push('----------------------------------------');
+
+  order.items.forEach((item) => {
+    const name = item.name.length > 22 ? item.name.slice(0, 20) + '..' : item.name.padEnd(22);
+    const qty = String(item.quantity).padStart(3);
+    const amt = `₹${(item.price * item.quantity).toFixed(0)}`.padStart(10);
+    lines.push(`${name} ${qty} ${amt}`);
+  });
+
+  lines.push('----------------------------------------');
+  lines.push(`${'TOTAL'.padEnd(26)} ₹${order.total.toFixed(0).padStart(9)}`);
+  lines.push('========================================');
+  lines.push('');
+  lines.push('     Payment: Digital Wallet');
+  lines.push('     Status: PAID ✓');
+  lines.push('');
+  lines.push('   Thank you for shopping with us!');
+  lines.push('     No queues. No hassle.');
+  lines.push('========================================');
+
+  return lines.join('\n');
+};
+
+const downloadReceipt = (order: OrderRecord) => {
+  const text = generateReceiptText(order);
+  const blob = new Blob([text], { type: 'text/plain' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `SmartShop_Receipt_${order.orderId}.txt`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+};
 
 const SuccessPage = () => {
-  const lastOrderId = useCartStore((s) => s.lastOrderId);
+  const lastOrder = useCartStore((s) => s.lastOrder);
 
   return (
-    <div className="max-w-sm mx-auto px-4 py-16 text-center space-y-6">
+    <div className="max-w-sm mx-auto px-4 py-12 text-center space-y-6">
+      {/* Success icon */}
       <div className="flex justify-center">
-        <div className="h-20 w-20 rounded-full bg-success/10 flex items-center justify-center">
-          <CheckCircle2 className="h-12 w-12 text-success" />
+        <div className="h-24 w-24 rounded-full bg-success/10 flex items-center justify-center animate-in zoom-in duration-500">
+          <CheckCircle2 className="h-14 w-14 text-success" />
         </div>
       </div>
 
-      <div className="space-y-2">
+      <div className="space-y-2 animate-in fade-in slide-in-from-bottom-3 duration-500">
         <h1 className="text-2xl font-extrabold text-foreground">Payment Successful!</h1>
         <p className="text-muted-foreground">Thank you for shopping with us.</p>
       </div>
 
-      {lastOrderId && (
-        <div className="bg-card rounded-xl border p-4 space-y-2">
-          <p className="text-xs text-muted-foreground uppercase tracking-wider">Order ID</p>
-          <p className="font-mono font-bold text-foreground text-lg">{lastOrderId}</p>
-        </div>
+      {lastOrder && (
+        <>
+          {/* Order ID */}
+          <div className="bg-card rounded-xl border p-4 space-y-1 animate-in fade-in slide-in-from-bottom-4 duration-700">
+            <p className="text-xs text-muted-foreground uppercase tracking-wider">Order ID</p>
+            <p className="font-mono font-bold text-foreground text-lg">{lastOrder.orderId}</p>
+            <p className="text-xs text-muted-foreground">{lastOrder.date}</p>
+          </div>
+
+          {/* Receipt breakdown */}
+          <div className="bg-card rounded-xl border p-4 space-y-3 text-left animate-in fade-in slide-in-from-bottom-5 duration-700">
+            <h3 className="font-semibold text-foreground text-sm">Bill Summary</h3>
+            <div className="space-y-2">
+              {lastOrder.items.map((item) => (
+                <div key={item.id} className="flex justify-between text-sm">
+                  <span className="text-muted-foreground">
+                    {item.name} × {item.quantity}
+                  </span>
+                  <span className="font-medium text-foreground">₹{item.price * item.quantity}</span>
+                </div>
+              ))}
+            </div>
+            <div className="border-t pt-2 flex justify-between font-bold text-foreground">
+              <span>Total Paid</span>
+              <span className="text-primary">₹{lastOrder.total}</span>
+            </div>
+          </div>
+
+          {/* Download receipt */}
+          <Button
+            onClick={() => downloadReceipt(lastOrder)}
+            variant="outline"
+            className="w-full h-12 text-base font-semibold rounded-xl gap-2"
+          >
+            <Download className="h-5 w-5" />
+            Download Receipt
+          </Button>
+        </>
       )}
 
+      {/* QR placeholder */}
       <div className="bg-card rounded-xl border p-4 space-y-2">
-        <p className="text-xs text-muted-foreground">Digital Receipt</p>
-        <div className="mx-auto w-32 h-32 bg-secondary rounded-lg flex items-center justify-center">
+        <p className="text-xs text-muted-foreground">Digital Receipt QR</p>
+        <div className="mx-auto w-28 h-28 bg-secondary rounded-lg flex items-center justify-center">
           <span className="text-4xl">📱</span>
         </div>
         <p className="text-xs text-muted-foreground">Show this QR at the exit</p>

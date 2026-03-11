@@ -11,9 +11,16 @@ export interface CartItem extends Product {
   quantity: number;
 }
 
+export interface OrderRecord {
+  orderId: string;
+  items: CartItem[];
+  total: number;
+  date: string;
+}
+
 interface CartState {
   items: CartItem[];
-  lastOrderId: string | null;
+  lastOrder: OrderRecord | null;
   addItem: (product: Product) => void;
   removeItem: (id: string) => void;
   updateQuantity: (id: string, quantity: number) => void;
@@ -24,7 +31,7 @@ interface CartState {
 
 export const useCartStore = create<CartState>((set, get) => ({
   items: [],
-  lastOrderId: null,
+  lastOrder: null,
   addItem: (product) =>
     set((state) => {
       const existing = state.items.find((i) => i.id === product.id);
@@ -49,8 +56,15 @@ export const useCartStore = create<CartState>((set, get) => ({
   clearCart: () => set({ items: [] }),
   getTotal: () => get().items.reduce((sum, i) => sum + i.price * i.quantity, 0),
   completeOrder: () => {
+    const state = get();
     const orderId = 'ORD-' + Date.now().toString(36).toUpperCase();
-    set({ lastOrderId: orderId, items: [] });
+    const order: OrderRecord = {
+      orderId,
+      items: [...state.items],
+      total: state.items.reduce((sum, i) => sum + i.price * i.quantity, 0),
+      date: new Date().toLocaleString('en-IN'),
+    };
+    set({ lastOrder: order, items: [] });
     return orderId;
   },
 }));
