@@ -2,6 +2,7 @@ import { useCartStore, OrderRecord } from '@/store/cartStore';
 import { Button } from '@/components/ui/button';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, Download } from 'lucide-react';
+import { QRCodeSVG } from 'qrcode.react';
 
 const generateReceiptText = (order: OrderRecord): string => {
   const lines: string[] = [];
@@ -19,16 +20,16 @@ const generateReceiptText = (order: OrderRecord): string => {
   order.items.forEach((item) => {
     const name = item.name.length > 22 ? item.name.slice(0, 20) + '..' : item.name.padEnd(22);
     const qty = String(item.quantity).padStart(3);
-    const amt = `₹${(item.price * item.quantity).toFixed(0)}`.padStart(10);
+    const amt = `Rs.${(item.price * item.quantity).toFixed(0)}`.padStart(10);
     lines.push(`${name} ${qty} ${amt}`);
   });
 
   lines.push('----------------------------------------');
-  lines.push(`${'TOTAL'.padEnd(26)} ₹${order.total.toFixed(0).padStart(9)}`);
+  lines.push(`${'TOTAL'.padEnd(26)} Rs.${order.total.toFixed(0).padStart(8)}`);
   lines.push('========================================');
   lines.push('');
   lines.push('     Payment: Digital Wallet');
-  lines.push('     Status: PAID ✓');
+  lines.push('     Status: PAID');
   lines.push('');
   lines.push('   Thank you for shopping with us!');
   lines.push('     No queues. No hassle.');
@@ -57,8 +58,8 @@ const SuccessPage = () => {
     <div className="max-w-sm mx-auto px-4 py-12 text-center space-y-6">
       {/* Success icon */}
       <div className="flex justify-center">
-        <div className="h-24 w-24 rounded-full bg-success/10 flex items-center justify-center animate-in zoom-in duration-500">
-          <CheckCircle2 className="h-14 w-14 text-success" />
+        <div className="h-24 w-24 rounded-full bg-success flex items-center justify-center animate-in zoom-in duration-500 shadow-lg">
+          <CheckCircle2 className="h-14 w-14 text-success-foreground" />
         </div>
       </div>
 
@@ -69,14 +70,24 @@ const SuccessPage = () => {
 
       {lastOrder && (
         <>
-          {/* Order ID */}
-          <div className="bg-card rounded-xl border p-4 space-y-1 animate-in fade-in slide-in-from-bottom-4 duration-700">
-            <p className="text-xs text-muted-foreground uppercase tracking-wider">Order ID</p>
-            <p className="font-mono font-bold text-foreground text-lg">{lastOrder.orderId}</p>
-            <p className="text-xs text-muted-foreground">{lastOrder.date}</p>
+          {/* Order ID + QR */}
+          <div className="bg-card rounded-xl border p-6 space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-700">
+            <p className="text-xs text-muted-foreground uppercase tracking-widest font-semibold">Order ID</p>
+            <p className="font-mono font-bold text-foreground text-xl">{lastOrder.orderId}</p>
+
+            <div className="flex justify-center">
+              <div className="bg-secondary p-3 rounded-xl inline-block">
+                <QRCodeSVG
+                  value={`smartshop:order:${lastOrder.orderId}`}
+                  size={120}
+                  level="M"
+                />
+              </div>
+            </div>
+            <p className="text-xs text-muted-foreground">Show this QR code at the exit</p>
           </div>
 
-          {/* Receipt breakdown */}
+          {/* Bill summary */}
           <div className="bg-card rounded-xl border p-4 space-y-3 text-left animate-in fade-in slide-in-from-bottom-5 duration-700">
             <h3 className="font-semibold text-foreground text-sm">Bill Summary</h3>
             <div className="space-y-2">
@@ -93,6 +104,7 @@ const SuccessPage = () => {
               <span>Total Paid</span>
               <span className="text-primary">₹{lastOrder.total}</span>
             </div>
+            <p className="text-xs text-muted-foreground">{lastOrder.date}</p>
           </div>
 
           {/* Download receipt */}
@@ -106,15 +118,6 @@ const SuccessPage = () => {
           </Button>
         </>
       )}
-
-      {/* QR placeholder */}
-      <div className="bg-card rounded-xl border p-4 space-y-2">
-        <p className="text-xs text-muted-foreground">Digital Receipt QR</p>
-        <div className="mx-auto w-28 h-28 bg-secondary rounded-lg flex items-center justify-center">
-          <span className="text-4xl">📱</span>
-        </div>
-        <p className="text-xs text-muted-foreground">Show this QR at the exit</p>
-      </div>
 
       <Button asChild className="w-full h-12 text-base font-semibold rounded-xl">
         <Link to="/">Return to Home</Link>
